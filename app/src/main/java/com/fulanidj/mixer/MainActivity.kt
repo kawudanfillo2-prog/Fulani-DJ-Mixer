@@ -210,9 +210,9 @@ private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, s
             }
         }
         Text("PITCH " + deck.pitchLabel, color = Color.LightGray, fontSize = 11.sp)
-        Slider(value = deck.pitch, onValueChange = { deck.setPitch(it) }, valueRange = 0.8f..1.2f, enabled = deck.ready)
+        Slider(value = deck.pitch, onValueChange = { deck.changePitch(it) }, valueRange = 0.8f..1.2f, enabled = deck.ready)
         Text("BPM: " + deck.bpm.toInt(), color = accent, fontSize = 11.sp)
-        Slider(value = deck.bpm, onValueChange = { deck.setBpm(it) }, valueRange = 70f..180f, enabled = deck.ready)
+        Slider(value = deck.bpm, onValueChange = { deck.changeBpm(it) }, valueRange = 70f..180f, enabled = deck.ready)
         OutlinedButton(onClick = { deck.syncTo(syncTargetBpm) }, enabled = deck.ready) { Text(if (deck.syncEnabled) "SYNCED" else "SYNC") }
         Text("HOT CUES", color = accent, fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -383,12 +383,12 @@ private class DeckController(private val context: android.content.Context) {
         try { player?.setVolume(outputGain, outputGain) } catch (_: Exception) { }
     }
 
-    fun setPitch(value: Float) {
+    fun changePitch(value: Float) {
         pitch = value.coerceIn(0.8f, 1.2f)
         applyPlaybackRate()
     }
 
-    fun setBpm(value: Float) {
+    fun changeBpm(value: Float) {
         bpm = value.coerceIn(70f, 180f)
         if (syncEnabled) applyPlaybackRate()
     }
