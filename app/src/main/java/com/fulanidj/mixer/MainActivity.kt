@@ -87,7 +87,7 @@ private fun MixerHome() {
                     picker.launch(arrayOf("audio/*"))
                 }
                 Column(
-                    Modifier.weight(0.82f).fillMaxHeight().background(Panel, RoundedCornerShape(16.dp)).padding(12.dp),
+                    Modifier.weight(0.82f).fillMaxHeight().verticalScroll(rememberScrollState()).background(Panel, RoundedCornerShape(16.dp)).padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
