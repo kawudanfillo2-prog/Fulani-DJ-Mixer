@@ -1,29 +1,26 @@
 # Fulani DJ Mixer
 
-Android DJ-mixer prototype built with Kotlin, Jetpack Compose and Android MediaPlayer.
+Android landscape DJ-mixer prototype built with Kotlin and Jetpack Compose.
 
-## Implemented in this branch
-- Landscape dual-deck screen with independent local audio players.
-- Android document picker for loading audio into either deck.
-- Per-deck play/pause, cue-to-start, whole-track repeat, seek bar and elapsed/duration display.
-- Master volume and crossfader with per-deck output gain.
-- Basic pitch-speed adjustment (0.8x–1.2x; pitch changes with speed).
-- Three-band EQ through Android's Equalizer effect, where supported by the device.
-- Basic room reverb through Android PresetReverb, where supported.
-- Playback completion and loading/error state handling.
-- GitHub Actions debug APK artifact.
+## Current working controls
 
-## Important: reference screenshot and imported assets
-The exact supplied reference screenshot is **not yet committed to this repository**, and this branch does not yet display it as the app's UI. The source archive also contains binary samples, fonts, presets and MIDI mappings that still need to be imported. The current screen is a functional prototype layout, not a pixel-identical copy of the requested screenshot.
+- Two independent local audio decks with file picking, play/pause, cue-to-start and seek.
+- Master output and crossfader.
+- Pitch-rate adjustment (0.8x–1.2x) using Android PlaybackParams; pitch changes with speed.
+- Manual BPM fields per deck and a Sync button that matches the selected deck to the other deck's entered BPM value. BPM is manually entered; this app does not detect BPM or analyse beats automatically.
+- Four stored hot-cue positions per deck.
+- Whole-track repeat per deck.
+- Three-band Android Equalizer and basic PresetReverb where supported by the handset.
+- Eight independently loadable sample pads. Select an audio file for a pad, then tap it to replay.
 
-## Still outstanding
-- Add the exact screenshot as an Android drawable and implement transparent touch zones without stretching or editing the image.
-- Import and connect the sample banks and sampler pads.
-- Beat/BPM analysis, beat-grid sync and quantized loops.
-- Hot-cue memory points, scratch/platter control and professional waveform rendering.
-- Echo, flanger, phaser and filter DSP.
-- Audio recording/export and Auto DJ queue/crossfade.
-- Device testing for simultaneous playback, audio routing, interruptions and stability.
-- Signed release build.
+## Important limitations
 
-A successful CI build verifies compilation only; it does not prove all audio features work on every Android device.
+This is still an MVP and not a professional low-latency DJ engine. The reference screenshot has not yet been embedded into the repository as a pixel-identical app background. The current screen is a functional Compose layout and is not a faithful reproduction of that screenshot. The supplied APK archive contains 84 OGG sample files and preset assets, but these have not yet been bundled into this repository; the eight pads currently load samples selected from the device. Automatic BPM detection, beat-grid/quantized loops, beat-synced effects, scratch DSP, key-lock time-stretch, Echo/Flanger/Phaser, true low/high-pass filter, playlist queue, MIDI input, recording of the mixed master output, and Auto DJ are not implemented.
+
+Android `MediaPlayer` is used for deck playback. Android audio effects vary by device. Manual tempo sync is based on user-entered BPM values, not audio analysis. Pitch and playback speed are coupled.
+
+## Build
+
+Open in Android Studio with JDK 17 and Android SDK 35, or push to `main` to trigger GitHub Actions. The workflow runs `gradle assembleDebug` and uploads the debug APK as an artifact.
+
+Application ID: `com.fulanidj.mixer`.
