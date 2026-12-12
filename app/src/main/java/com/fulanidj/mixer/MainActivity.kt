@@ -205,9 +205,9 @@ private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, s
         }
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             OutlinedButton(onClick = { deck.cue() }, enabled = deck.ready) { Text("CUE") }
-            OutlinedButton(onClick = { deck.setLoop(!deck.looping) }, enabled = deck.ready) {
-                Text(if (deck.looping) "LOOP ON" else "LOOP")
-            }
+            OutlinedButton(onClick = { deck.setLoopStart() }, enabled = deck.ready) { Text("LOOP A") }
+            OutlinedButton(onClick = { deck.setLoopEnd() }, enabled = deck.ready) { Text("LOOP B") }
+            OutlinedButton(onClick = { deck.toggleSegmentLoop() }, enabled = deck.ready) { Text(if (deck.segmentLoopOn) "A-B ON" else "A-B") }
         }
         Text("PITCH " + deck.pitchLabel, color = Color.LightGray, fontSize = 11.sp)
         Slider(value = deck.pitch, onValueChange = { deck.changePitch(it) }, valueRange = 0.8f..1.2f, enabled = deck.ready)
@@ -267,6 +267,12 @@ private class DeckController(private val context: android.content.Context) {
     var durationMs by mutableIntStateOf(0)
         private set
     var looping by mutableStateOf(false)
+        private set
+    var loopStartMs by mutableIntStateOf(-1)
+        private set
+    var loopEndMs by mutableIntStateOf(-1)
+        private set
+    var segmentLoopOn by mutableStateOf(false)
         private set
     var pitch by mutableFloatStateOf(1f)
         private set
@@ -368,8 +374,35 @@ private class DeckController(private val context: android.content.Context) {
     fun refreshPosition() {
         try {
             val p = player
-            if (ready && p != null && p.isPlaying) positionMs = p.currentPosition.coerceAtLeast(0)
+            if (ready && p != null && p.isPlaying) {
+                val now = p.currentPosition.coerceAtLeast(0)
+                if (segmentLoopOn && loopStartMs >= 0 && loopEndMs > loopStartMs && now >= loopEndMs) {
+                    p.seekTo(loopStartMs)
+                    positionMs = loopStartMs
+                } else {
+                    positionMs = now
+                }
+            }
         } catch (_: Exception) { }
+    }
+
+    fun setLoopStart() {
+        loopStartMs = positionMs
+        status = "Loop A set"
+    }
+
+    fun setLoopEnd() {
+        loopEndMs = positionMs
+        status = if (loopEndMs > loopStartMs && loopStartMs >= 0) "Loop B set" else "Set B after A"
+    }
+
+    fun toggleSegmentLoop() {
+        if (loopStartMs < 0 || loopEndMs <= loopStartMs) {
+            status = "Set Loop A then Loop B"
+            return
+        }
+        segmentLoopOn = !segmentLoopOn
+        status = if (segmentLoopOn) "A-B loop enabled" else "A-B loop disabled"
     }
 
     fun setLoop(enabled: Boolean) {
