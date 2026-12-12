@@ -1,18 +1,23 @@
 # Fulani DJ Mixer
 
-A fresh Android DJ mixer project inspired by the supplied DJ Studio NextGen reference layout. The reference screen is preserved as an image asset in the local project; interactive controls are layered over it.
+A new Android DJ-mixer project using Kotlin, Jetpack Compose, and Android MediaPlayer.
 
-## Android build
-The project uses Kotlin, Android Gradle Plugin, and GitHub Actions. Push to `main` to trigger the Android debug build workflow.
+## Current app foundation
+- Landscape dual-deck layout (Deck A / Deck B)
+- Select local audio files using Android document picker
+- Play, pause, cue-to-start, and per-deck loop
+- Master volume and crossfader
+- Basic playback pitch adjustment
+- Dark mixer UI with blue/pink deck accents
+- GitHub Actions debug APK workflow
 
-## Current implementation status
-- Dual-deck interface foundation
-- Local audio selection and playback foundation
-- Transport controls and mixer UI
-- Bundled sample banks, MIDI mapping references, fonts, and waveform shader assets (where licensing permits)
-- Debug APK CI workflow
+## Build
+GitHub Actions builds a debug APK on pushes to `main` and uploads it as the artifact `Fulani-DJ-Mixer-debug`.
 
-Advanced DSP features such as beatmatching, pitch/time-stretch, full EQ processing, effects chains, recording, and automatic mixing require further implementation and device testing.
+Open the **Actions** tab, select the latest successful **Android CI** run, and download the artifact.
 
-## Build locally
-Open this repository in Android Studio and run the `app` debug configuration.
+## Not yet implemented / verified
+This is an early playable foundation, not yet a complete VirtualDJ replacement. The supplied reference screenshot and extracted sample-bank assets still need to be committed into this remote repository. Advanced beat-grid analysis, BPM detection/beatmatching, 3-band EQ DSP, effects rack (echo/reverb/flanger/phaser), hot cues, loop length controls, sampler sample loading, recording, and Auto DJ remain future implementation and device-test tasks.
+
+## Package
+`com.fulanidj.mixer`
