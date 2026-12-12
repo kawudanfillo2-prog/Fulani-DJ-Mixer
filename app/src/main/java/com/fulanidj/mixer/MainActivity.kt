@@ -71,7 +71,7 @@ private fun MixerHome() {
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DeckPanel(Modifier.weight(1f), "DECK A", deckA, Blue) {
+                DeckPanel(Modifier.weight(1f), "DECK A", deckA, deckB.bpm, Blue) {
                     target = deckA
                     picker.launch(arrayOf("audio/*"))
                 }
@@ -95,7 +95,7 @@ private fun MixerHome() {
                         OutlinedButton(onClick = { target = deckB }) { Text("B") }
                     }
                 }
-                DeckPanel(Modifier.weight(1f), "DECK B", deckB, Pink) {
+                DeckPanel(Modifier.weight(1f), "DECK B", deckB, deckA.bpm, Pink) {
                     target = deckB
                     picker.launch(arrayOf("audio/*"))
                 }
@@ -107,7 +107,7 @@ private fun MixerHome() {
 }
 
 @Composable
-private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, accent: Color, onLoad: () -> Unit) {
+private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, syncTargetBpm: Float, accent: Color, onLoad: () -> Unit) {
     LaunchedEffect(deck) {
         while (true) {
             deck.refreshPosition()
@@ -145,7 +145,7 @@ private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, a
         Slider(value = deck.pitch, onValueChange = { deck.setPitch(it) }, valueRange = 0.8f..1.2f, enabled = deck.ready)
         Text("BPM: " + deck.bpm.toInt(), color = accent, fontSize = 11.sp)
         Slider(value = deck.bpm, onValueChange = { deck.setBpm(it) }, valueRange = 70f..180f, enabled = deck.ready)
-        OutlinedButton(onClick = { deck.toggleBeatSync() }, enabled = deck.ready) { Text(if (deck.syncEnabled) "SYNC ON" else "SYNC") }
+        OutlinedButton(onClick = { deck.syncTo(syncTargetBpm) }, enabled = deck.ready) { Text(if (deck.syncEnabled) "SYNCED" else "SYNC") }
         Text("HOT CUES", color = accent, fontSize = 11.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             (0..3).forEach { slot ->
@@ -206,6 +206,7 @@ private class DeckController(private val context: android.content.Context) {
         private set
     var syncEnabled by mutableStateOf(false)
         private set
+    private var syncRatio = 1f
     val hotCues = mutableStateListOf<Int?>(null, null, null, null)
     val pitchLabel: String get() = "%+.0f%%".format((pitch - 1f) * 100f)
     var low by mutableFloatStateOf(0.5f)
@@ -324,16 +325,17 @@ private class DeckController(private val context: android.content.Context) {
         if (syncEnabled) applyPlaybackRate()
     }
 
-    fun toggleBeatSync() {
-        syncEnabled = !syncEnabled
+    fun syncTo(targetBpm: Float) {
+        syncRatio = (targetBpm / bpm.coerceAtLeast(1f)).coerceIn(0.5f, 2f)
+        syncEnabled = true
         applyPlaybackRate()
-        status = if (syncEnabled) "Manual BPM sync enabled (128 BPM reference)" else "BPM sync disabled"
+        status = "Synced to " + targetBpm.toInt() + " BPM (manual tempo values)"
     }
 
     private fun applyPlaybackRate() {
         try {
             if (ready) {
-                val rate = (pitch * if (syncEnabled) bpm / 128f else 1f).coerceIn(0.5f, 2f)
+                val rate = (pitch * if (syncEnabled) syncRatio else 1f).coerceIn(0.5f, 2f)
                 player?.playbackParams = PlaybackParams().setSpeed(rate).setPitch(rate)
             }
         } catch (_: Exception) {
