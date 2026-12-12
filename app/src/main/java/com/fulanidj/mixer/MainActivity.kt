@@ -45,12 +45,21 @@ private fun MixerHome() {
     val deckA = remember { DeckController(context) }
     val deckB = remember { DeckController(context) }
     var target by remember { mutableStateOf(deckA) }
+    val sampler = remember { List(8) { SamplerPadController(context) } }
+    var sampleTarget by remember { mutableIntStateOf(0) }
     var cross by remember { mutableFloatStateOf(0.5f) }
     var master by remember { mutableFloatStateOf(0.85f) }
 
     fun updateMix() {
         deckA.setOutput(master * (1f - cross))
         deckB.setOutput(master * cross)
+    }
+
+    val samplePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            sampler.getOrNull(sampleTarget)?.load(uri)
+        }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -62,7 +71,7 @@ private fun MixerHome() {
 
     LaunchedEffect(master, cross) { updateMix() }
     DisposableEffect(Unit) {
-        onDispose { deckA.release(); deckB.release() }
+        onDispose { deckA.release(); deckB.release(); sampler.forEach { it.release() } }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(background = Navy, surface = Panel, primary = Blue)) {
@@ -96,6 +105,25 @@ private fun MixerHome() {
                         OutlinedButton(onClick = { target = deckA }) { Text("A") }
                         OutlinedButton(onClick = { target = deckB }) { Text("B") }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    Text("8-PAD SAMPLER", color = Blue, fontSize = 12.sp)
+                    (0..1).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            (0..3).forEach { col ->
+                                val index = row * 4 + col
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Button(onClick = {
+                                        sampleTarget = index
+                                        if (sampler[index].loaded) sampler[index].play()
+                                        else samplePicker.launch(arrayOf("audio/*"))
+                                    }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
+                                        Text(if (sampler[index].loaded) "PAD " + (index + 1) else "LOAD", fontSize = 9.sp)
+                                    }
+                                    Text(if (sampler[index].loaded) sampler[index].name.take(8) else "EMPTY", color = Color.Gray, fontSize = 7.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
                 }
                 DeckPanel(Modifier.weight(1f), "DECK B", deckB, deckA.bpm, Pink) {
                     target = deckB
@@ -105,6 +133,44 @@ private fun MixerHome() {
             Spacer(Modifier.height(8.dp))
             Text("FULANI DJ MIXER • Local audio playback", color = Color.Gray, fontSize = 11.sp)
         }
+    }
+}
+
+private class SamplerPadController(private val context: android.content.Context) {
+    private var player: MediaPlayer? = null
+    var name by mutableStateOf("Empty")
+        private set
+    var loaded by mutableStateOf(false)
+        private set
+
+    fun load(uri: Uri) {
+        release()
+        val next = MediaPlayer()
+        player = next
+        try {
+            next.setDataSource(context, uri)
+            next.setOnPreparedListener { loaded = true; name = uri.lastPathSegment?.substringAfterLast('/')?.take(18) ?: "Sample" }
+            next.setOnErrorListener { _, _, _ -> loaded = false; name = "Load error"; true }
+            next.prepareAsync()
+        } catch (_: Exception) {
+            loaded = false
+            name = "Load error"
+            release()
+        }
+    }
+
+    fun play() {
+        val p = player ?: return
+        try {
+            p.setOnSeekCompleteListener { it.start() }
+            p.seekTo(0)
+        } catch (_: Exception) { }
+    }
+
+    fun release() {
+        try { player?.release() } catch (_: Exception) { }
+        player = null
+        loaded = false
     }
 }
 
