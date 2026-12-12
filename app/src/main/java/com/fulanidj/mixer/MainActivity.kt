@@ -143,6 +143,17 @@ private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, a
         }
         Text("PITCH " + deck.pitchLabel, color = Color.LightGray, fontSize = 11.sp)
         Slider(value = deck.pitch, onValueChange = { deck.setPitch(it) }, valueRange = 0.8f..1.2f, enabled = deck.ready)
+        Text("BPM: " + deck.bpm.toInt(), color = accent, fontSize = 11.sp)
+        Slider(value = deck.bpm, onValueChange = { deck.setBpm(it) }, valueRange = 70f..180f, enabled = deck.ready)
+        OutlinedButton(onClick = { deck.toggleBeatSync() }, enabled = deck.ready) { Text(if (deck.syncEnabled) "SYNC ON" else "SYNC") }
+        Text("HOT CUES", color = accent, fontSize = 11.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            (0..3).forEach { slot ->
+                OutlinedButton(onClick = { if (deck.hotCues[slot] == null) deck.setHotCue(slot) else deck.goHotCue(slot) }, enabled = deck.ready, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)) {
+                    Text(if (deck.hotCues[slot] == null) "SET " + (slot + 1) else "CUE " + (slot + 1), fontSize = 9.sp)
+                }
+            }
+        }
         Text("3-BAND EQ", color = accent, fontSize = 12.sp)
         EqControl("LOW", deck.low, { deck.low = it; deck.applyEq() })
         EqControl("MID", deck.mid, { deck.mid = it; deck.applyEq() })
@@ -191,6 +202,11 @@ private class DeckController(private val context: android.content.Context) {
         private set
     var pitch by mutableFloatStateOf(1f)
         private set
+    var bpm by mutableFloatStateOf(128f)
+        private set
+    var syncEnabled by mutableStateOf(false)
+        private set
+    val hotCues = mutableStateListOf<Int?>(null, null, null, null)
     val pitchLabel: String get() = "%+.0f%%".format((pitch - 1f) * 100f)
     var low by mutableFloatStateOf(0.5f)
     var mid by mutableFloatStateOf(0.5f)
@@ -300,11 +316,40 @@ private class DeckController(private val context: android.content.Context) {
 
     fun setPitch(value: Float) {
         pitch = value.coerceIn(0.8f, 1.2f)
+        applyPlaybackRate()
+    }
+
+    fun setBpm(value: Float) {
+        bpm = value.coerceIn(70f, 180f)
+        if (syncEnabled) applyPlaybackRate()
+    }
+
+    fun toggleBeatSync() {
+        syncEnabled = !syncEnabled
+        applyPlaybackRate()
+        status = if (syncEnabled) "Manual BPM sync enabled (128 BPM reference)" else "BPM sync disabled"
+    }
+
+    private fun applyPlaybackRate() {
         try {
-            if (ready) player?.playbackParams = PlaybackParams().setSpeed(pitch).setPitch(pitch)
+            if (ready) {
+                val rate = (pitch * if (syncEnabled) bpm / 128f else 1f).coerceIn(0.5f, 2f)
+                player?.playbackParams = PlaybackParams().setSpeed(rate).setPitch(rate)
+            }
         } catch (_: Exception) {
-            errorMessage = "Pitch adjustment unsupported"
+            errorMessage = "Tempo adjustment unsupported"
         }
+    }
+
+    fun setHotCue(slot: Int) {
+        if (slot in 0..3) hotCues[slot] = positionMs
+        status = "Hot cue " + (slot + 1) + " stored"
+    }
+
+    fun goHotCue(slot: Int) {
+        val point = hotCues.getOrNull(slot) ?: return
+        seekTo(point)
+        status = "Hot cue " + (slot + 1)
     }
 
     fun applyEq() {
