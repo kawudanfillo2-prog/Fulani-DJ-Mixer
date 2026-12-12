@@ -70,10 +70,10 @@ private fun MixerHome() {
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                DeckPanel("DECK A", nameA, Blue, playingA,
+                DeckPanel(Modifier.weight(1f), "DECK A", nameA, Blue, playingA,
                     onLoad={ target="A"; picker.launch(arrayOf("audio/*")) },
                     onPlay={ playerA?.let { if(it.isPlaying) {it.pause(); playingA=false} else {it.start(); playingA=true} } },
-                    onStop={ playerA?.pause(); playingA=false }).weight(1f)
+                    onStop={ playerA?.pause(); playingA=false })
                 Column(Modifier.weight(0.8f).fillMaxHeight().background(Color(0xFF101B2B), RoundedCornerShape(16.dp)).padding(12.dp),
                     horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
                     Text("MIXER", color=Color.White, fontSize=20.sp)
@@ -83,10 +83,10 @@ private fun MixerHome() {
                     Slider(cross, { cross=it; playerA?.setVolume(master*(1f-it),master*(1f-it)); playerB?.setVolume(master*it,master*it) })
                     Text("A                         B", color=Color.White)
                 }
-                DeckPanel("DECK B", nameB, Pink, playingB,
+                DeckPanel(Modifier.weight(1f), "DECK B", nameB, Pink, playingB,
                     onLoad={ target="B"; picker.launch(arrayOf("audio/*")) },
                     onPlay={ playerB?.let { if(it.isPlaying) {it.pause(); playingB=false} else {it.start(); playingB=true} } },
-                    onStop={ playerB?.pause(); playingB=false }).weight(1f)
+                    onStop={ playerB?.pause(); playingB=false })
             }
             Spacer(Modifier.height(8.dp))
             Text("FULANI DJ MIXER  •  Local audio playback", color=Color.Gray, fontSize=11.sp)
@@ -96,9 +96,9 @@ private fun MixerHome() {
 }
 
 @Composable
-private fun DeckPanel(title: String, track: String, accent: Color, playing: Boolean,
+private fun DeckPanel(modifier: Modifier, title: String, track: String, accent: Color, playing: Boolean,
                       onLoad: () -> Unit, onPlay: () -> Unit, onStop: () -> Unit) {
-    Column(Modifier.fillMaxHeight().background(Color(0xFF101B2B), RoundedCornerShape(16.dp)).padding(12.dp),
+    Column(modifier.fillMaxHeight().background(Color(0xFF101B2B), RoundedCornerShape(16.dp)).padding(12.dp),
         horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.SpaceEvenly) {
         Text(title, color=accent, fontSize=20.sp)
         Text(track, color=Color.White, fontSize=14.sp, maxLines=1)
