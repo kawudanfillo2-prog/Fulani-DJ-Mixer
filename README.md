@@ -2,22 +2,23 @@
 
 Android landscape DJ-mixer prototype built with Kotlin and Jetpack Compose.
 
-## Current working controls
+## Current implemented controls
 
-- Two independent local audio decks with file picking, play/pause, cue-to-start and seek.
+- Two independent local audio decks with audio file picking, play/pause, cue-to-start and seeking.
 - Master output and crossfader.
-- Pitch-rate adjustment (0.8x–1.2x) using Android PlaybackParams; pitch changes with speed.
-- Manual BPM fields per deck and a Sync button that matches the selected deck to the other deck's entered BPM value. BPM is manually entered; this app does not detect BPM or analyse beats automatically.
+- Pitch-rate adjustment using Android PlaybackParams. Speed and pitch are coupled; this is not key-lock time-stretch.
+- Manually adjustable BPM per deck. The Sync button matches one deck's playback rate to the BPM value entered for the other deck. BPM is not detected automatically.
 - Four stored hot-cue positions per deck.
-- Whole-track repeat per deck.
+- Manual A/B loop points and a segment-repeat toggle, alongside whole-track repeat support in the playback controller.
 - Three-band Android Equalizer and basic PresetReverb where supported by the handset.
-- Eight independently loadable sample pads. Select an audio file for a pad, then tap it to replay.
+- Eight independent sampler pads. Load an audio file into each pad from device storage, then tap to replay it.
+- Deck and mixer panels scroll vertically to fit smaller displays.
 
-## Important limitations
+## Known limitations
 
-This is still an MVP and not a professional low-latency DJ engine. The reference screenshot has not yet been embedded into the repository as a pixel-identical app background. The current screen is a functional Compose layout and is not a faithful reproduction of that screenshot. The supplied APK archive contains 84 OGG sample files and preset assets, but these have not yet been bundled into this repository; the eight pads currently load samples selected from the device. Automatic BPM detection, beat-grid/quantized loops, beat-synced effects, scratch DSP, key-lock time-stretch, Echo/Flanger/Phaser, true low/high-pass filter, playlist queue, MIDI input, recording of the mixed master output, and Auto DJ are not implemented.
+This is an MVP, not a professional low-latency DJ engine. The requested reference screenshot is not yet embedded in the app as a pixel-identical background; the current screen is a Compose-built layout, not an exact copy of that screenshot. The supplied APK archive's 84 OGG sample files and preset assets have not yet been imported into this repository; sampler pads currently load user-selected audio files from the device.
 
-Android `MediaPlayer` is used for deck playback. Android audio effects vary by device. Manual tempo sync is based on user-entered BPM values, not audio analysis. Pitch and playback speed are coupled.
+Automatic BPM detection, beat-grid analysis, quantized loops, beat-synced effects, scratch DSP, key-lock/time-stretch, Echo/Flanger/Phaser DSP, a true variable low/high-pass filter, MIDI input, recording of the mixed master output, playlist management and Auto DJ are not implemented. Android audio effects vary by device. Sync uses manually entered BPM values and PlaybackParams, not audio analysis.
 
 ## Build
 
