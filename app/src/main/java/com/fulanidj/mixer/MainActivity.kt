@@ -11,6 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -115,7 +117,7 @@ private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, s
         }
     }
     Column(
-        modifier.fillMaxHeight().background(Panel, RoundedCornerShape(16.dp)).padding(10.dp),
+        modifier.fillMaxHeight().verticalScroll(rememberScrollState()).background(Panel, RoundedCornerShape(16.dp)).padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
