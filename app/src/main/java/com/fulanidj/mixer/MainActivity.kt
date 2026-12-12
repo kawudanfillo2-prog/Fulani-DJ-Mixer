@@ -170,6 +170,7 @@ private fun formatTime(ms: Int): String {
 
 private class DeckController(private val context: android.content.Context) {
     private var player: MediaPlayer? = null
+    private var outputGain = 1f
     private var equalizer: Equalizer? = null
     private var reverb: PresetReverb? = null
     var trackName by mutableStateOf("Load track")
@@ -210,6 +211,7 @@ private class DeckController(private val context: android.content.Context) {
             next.setOnPreparedListener { mp ->
                 ready = true
                 durationMs = mp.duration.coerceAtLeast(0)
+                mp.setVolume(outputGain, outputGain)
                 trackName = uri.lastPathSegment?.substringAfterLast('/')?.take(36) ?: "Audio track"
                 mp.isLooping = looping
                 try {
@@ -292,7 +294,8 @@ private class DeckController(private val context: android.content.Context) {
     }
 
     fun setOutput(value: Float) {
-        try { player?.setVolume(value.coerceIn(0f, 1f), value.coerceIn(0f, 1f)) } catch (_: Exception) { }
+        outputGain = value.coerceIn(0f, 1f)
+        try { player?.setVolume(outputGain, outputGain) } catch (_: Exception) { }
     }
 
     fun setPitch(value: Float) {
