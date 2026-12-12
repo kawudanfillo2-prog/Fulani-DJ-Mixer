@@ -1,6 +1,9 @@
 package com.fulanidj.mixer
 
 import android.media.MediaPlayer
+import android.media.PlaybackParams
+import android.media.audiofx.Equalizer
+import android.media.audiofx.PresetReverb
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,10 +18,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 private val Navy = Color(0xFF050B16)
+private val Panel = Color(0xFF101B2B)
 private val Blue = Color(0xFF08AFFF)
 private val Pink = Color(0xFFEA16B7)
 
@@ -32,83 +39,306 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MixerHome() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var nameA by remember { mutableStateOf("Load track") }
-    var nameB by remember { mutableStateOf("Load track") }
-    var playerA by remember { mutableStateOf<MediaPlayer?>(null) }
-    var playerB by remember { mutableStateOf<MediaPlayer?>(null) }
-    var playingA by remember { mutableStateOf(false) }
-    var playingB by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val deckA = remember { DeckController(context) }
+    val deckB = remember { DeckController(context) }
+    var target by remember { mutableStateOf(deckA) }
     var cross by remember { mutableFloatStateOf(0.5f) }
-    var master by remember { mutableFloatStateOf(0.8f) }
-    var target by remember { mutableStateOf("A") }
+    var master by remember { mutableFloatStateOf(0.85f) }
 
-    fun release(p: MediaPlayer?) { try { p?.release() } catch (_: Exception) {} }
-    fun load(uri: Uri, deck: String) {
-        val p = MediaPlayer()
-        try {
-            p.setDataSource(context, uri)
-            p.setOnPreparedListener {
-                if (deck == "A") { release(playerA); playerA = it; nameA = "Audio track"; it.setVolume(1f,1f) }
-                else { release(playerB); playerB = it; nameB = "Audio track"; it.setVolume(1f,1f) }
-            }
-            p.prepareAsync()
-        } catch (_: Exception) { release(p) }
+    fun updateMix() {
+        deckA.setOutput(master * (1f - cross))
+        deckB.setOutput(master * cross)
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            try { context.contentResolver.takePersistableUriPermission(uri, 1) } catch (_: Exception) {}
-            load(uri, target)
+            try { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            target.load(uri)
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(background=Navy, surface=Color(0xFF101B2B), primary=Blue)) {
+    LaunchedEffect(master, cross) { updateMix() }
+    DisposableEffect(Unit) {
+        onDispose { deckA.release(); deckB.release() }
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(background = Navy, surface = Panel, primary = Blue)) {
         Column(Modifier.fillMaxSize().background(Navy).padding(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
-                Text("FULANI DJ MIXER", color=Color.White, fontSize=22.sp)
-                Text("DUAL DECK", color=Blue)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("FULANI DJ MIXER", color = Color.White, fontSize = 22.sp)
+                Text("DUAL DECK • BETA", color = Blue, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.weight(1f), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                DeckPanel(Modifier.weight(1f), "DECK A", nameA, Blue, playingA,
-                    onLoad={ target="A"; picker.launch(arrayOf("audio/*")) },
-                    onPlay={ playerA?.let { if(it.isPlaying) {it.pause(); playingA=false} else {it.start(); playingA=true} } },
-                    onStop={ playerA?.pause(); playingA=false })
-                Column(Modifier.weight(0.8f).fillMaxHeight().background(Color(0xFF101B2B), RoundedCornerShape(16.dp)).padding(12.dp),
-                    horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.Center) {
-                    Text("MIXER", color=Color.White, fontSize=20.sp)
-                    Text("MASTER", color=Color.LightGray)
-                    Slider(master, { master=it; playerA?.setVolume(it*(1f-cross),it*(1f-cross)); playerB?.setVolume(it*cross,it*cross) })
-                    Text("CROSSFADER", color=Color.LightGray)
-                    Slider(cross, { cross=it; playerA?.setVolume(master*(1f-it),master*(1f-it)); playerB?.setVolume(master*it,master*it) })
-                    Text("A                         B", color=Color.White)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DeckPanel(Modifier.weight(1f), "DECK A", deckA, Blue) {
+                    target = deckA
+                    picker.launch(arrayOf("audio/*"))
                 }
-                DeckPanel(Modifier.weight(1f), "DECK B", nameB, Pink, playingB,
-                    onLoad={ target="B"; picker.launch(arrayOf("audio/*")) },
-                    onPlay={ playerB?.let { if(it.isPlaying) {it.pause(); playingB=false} else {it.start(); playingB=true} } },
-                    onStop={ playerB?.pause(); playingB=false })
+                Column(
+                    Modifier.weight(0.82f).fillMaxHeight().background(Panel, RoundedCornerShape(16.dp)).padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text("MIXER", color = Color.White, fontSize = 20.sp)
+                    Text("MASTER", color = Color.LightGray)
+                    Slider(master, { master = it; updateMix() })
+                    Text("CROSSFADER", color = Color.LightGray)
+                    Slider(cross, { cross = it; updateMix() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("A", color = Blue); Text("B", color = Pink)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text("LOAD TARGET", color = Color.LightGray, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { target = deckA }) { Text("A") }
+                        OutlinedButton(onClick = { target = deckB }) { Text("B") }
+                    }
+                }
+                DeckPanel(Modifier.weight(1f), "DECK B", deckB, Pink) {
+                    target = deckB
+                    picker.launch(arrayOf("audio/*"))
+                }
             }
             Spacer(Modifier.height(8.dp))
-            Text("FULANI DJ MIXER  •  Local audio playback", color=Color.Gray, fontSize=11.sp)
+            Text("FULANI DJ MIXER • Local audio playback", color = Color.Gray, fontSize = 11.sp)
         }
     }
-    DisposableEffect(Unit) { onDispose { release(playerA); release(playerB) } }
 }
 
 @Composable
-private fun DeckPanel(modifier: Modifier, title: String, track: String, accent: Color, playing: Boolean,
-                      onLoad: () -> Unit, onPlay: () -> Unit, onStop: () -> Unit) {
-    Column(modifier.fillMaxHeight().background(Color(0xFF101B2B), RoundedCornerShape(16.dp)).padding(12.dp),
-        horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.SpaceEvenly) {
-        Text(title, color=accent, fontSize=20.sp)
-        Text(track, color=Color.White, fontSize=14.sp, maxLines=1)
-        Box(Modifier.size(150.dp).background(Color(0xFF07101D), RoundedCornerShape(100.dp)), contentAlignment=Alignment.Center) {
-            Text(if (playing) "PLAYING" else "STOPPED", color=accent, fontSize=16.sp)
+private fun DeckPanel(modifier: Modifier, title: String, deck: DeckController, accent: Color, onLoad: () -> Unit) {
+    LaunchedEffect(deck) {
+        while (true) {
+            deck.refreshPosition()
+            delay(250)
         }
-        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            Button(onClick=onLoad, colors=ButtonDefaults.buttonColors(containerColor=accent)) { Text("LOAD") }
-            Button(onClick=onPlay) { Text(if(playing) "PAUSE" else "PLAY") }
-        }
-        OutlinedButton(onClick=onStop) { Text("CUE / STOP") }
     }
+    Column(
+        modifier.fillMaxHeight().background(Panel, RoundedCornerShape(16.dp)).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        Text(title, color = accent, fontSize = 20.sp)
+        Text(deck.trackName, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.size(104.dp).background(Color(0xFF07101D), RoundedCornerShape(100.dp)), contentAlignment = Alignment.Center) {
+            Text(if (deck.playing) "PLAYING" else if (deck.ready) "READY" else "STOPPED", color = accent, fontSize = 13.sp)
+        }
+        Text(formatTime(deck.positionMs) + " / " + formatTime(deck.durationMs), color = Color.LightGray, fontSize = 11.sp)
+        Slider(
+            value = if (deck.durationMs > 0) deck.positionMs.toFloat().coerceIn(0f, deck.durationMs.toFloat()) else 0f,
+            onValueChange = { deck.seekTo(it.toInt()) },
+            valueRange = 0f..deck.durationMs.coerceAtLeast(1).toFloat(),
+            enabled = deck.ready
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Button(onClick = onLoad, colors = ButtonDefaults.buttonColors(containerColor = accent)) { Text("LOAD") }
+            Button(onClick = { deck.togglePlay() }, enabled = deck.ready) { Text(if (deck.playing) "PAUSE" else "PLAY") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            OutlinedButton(onClick = { deck.cue() }, enabled = deck.ready) { Text("CUE") }
+            OutlinedButton(onClick = { deck.setLoop(!deck.looping) }, enabled = deck.ready) {
+                Text(if (deck.looping) "LOOP ON" else "LOOP")
+            }
+        }
+        Text("PITCH " + deck.pitchLabel, color = Color.LightGray, fontSize = 11.sp)
+        Slider(value = deck.pitch, onValueChange = { deck.setPitch(it) }, valueRange = 0.8f..1.2f, enabled = deck.ready)
+        Text("3-BAND EQ", color = accent, fontSize = 12.sp)
+        EqControl("LOW", deck.low, { deck.low = it; deck.applyEq() })
+        EqControl("MID", deck.mid, { deck.mid = it; deck.applyEq() })
+        EqControl("HIGH", deck.high, { deck.high = it; deck.applyEq() })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = deck.reverbOn, onCheckedChange = { deck.reverbOn = it; deck.applyReverb() })
+            Text("REVERB", color = Color.LightGray, fontSize = 11.sp)
+        }
+        Text(if (deck.errorMessage.isNotBlank()) deck.errorMessage else deck.status, color = if (deck.errorMessage.isNotBlank()) Pink else Color.Gray, fontSize = 10.sp, maxLines = 2)
+    }
+}
+
+@Composable
+private fun EqControl(label: String, value: Float, onChange: (Float) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color.LightGray, fontSize = 9.sp, modifier = Modifier.width(34.dp))
+        Slider(value = value, onValueChange = onChange, modifier = Modifier.weight(1f))
+    }
+}
+
+private fun formatTime(ms: Int): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    return "%d:%02d".format(total / 60, total % 60)
+}
+
+private class DeckController(private val context: android.content.Context) {
+    private var player: MediaPlayer? = null
+    private var equalizer: Equalizer? = null
+    private var reverb: PresetReverb? = null
+    var trackName by mutableStateOf("Load track")
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    var ready by mutableStateOf(false)
+        private set
+    var status by mutableStateOf("Choose an audio file")
+        private set
+    var errorMessage by mutableStateOf("")
+        private set
+    var positionMs by mutableIntStateOf(0)
+        private set
+    var durationMs by mutableIntStateOf(0)
+        private set
+    var looping by mutableStateOf(false)
+        private set
+    var pitch by mutableFloatStateOf(1f)
+        private set
+    val pitchLabel: String get() = "%+.0f%%".format((pitch - 1f) * 100f)
+    var low by mutableFloatStateOf(0.5f)
+    var mid by mutableFloatStateOf(0.5f)
+    var high by mutableFloatStateOf(0.5f)
+    var reverbOn by mutableStateOf(false)
+
+    fun load(uri: Uri) {
+        releasePlayer()
+        errorMessage = ""
+        status = "Loading..."
+        ready = false
+        playing = false
+        positionMs = 0
+        val next = MediaPlayer()
+        player = next
+        try {
+            next.setDataSource(context, uri)
+            next.setOnPreparedListener { mp ->
+                ready = true
+                durationMs = mp.duration.coerceAtLeast(0)
+                trackName = uri.lastPathSegment?.substringAfterLast('/')?.take(36) ?: "Audio track"
+                mp.isLooping = looping
+                try {
+                    equalizer = Equalizer(0, mp.audioSessionId).apply { enabled = true }
+                    reverb = PresetReverb(0, mp.audioSessionId).apply {
+                        preset = PresetReverb.PRESET_SMALLROOM
+                        enabled = false
+                    }
+                    applyEq()
+                    applyReverb()
+                } catch (_: Exception) {
+                    status = "Audio effects unavailable on this device"
+                }
+                status = "Ready"
+            }
+            next.setOnCompletionListener {
+                playing = false
+                positionMs = 0
+            }
+            next.setOnErrorListener { _, what, extra ->
+                errorMessage = "Playback error (" + what + "/" + extra + ")"
+                playing = false
+                ready = false
+                true
+            }
+            next.prepareAsync()
+        } catch (e: Exception) {
+            errorMessage = e.message ?: "Unable to load audio"
+            releasePlayer()
+        }
+    }
+
+    fun togglePlay() {
+        val p = player ?: return
+        if (!ready) return
+        try {
+            if (p.isPlaying) {
+                p.pause()
+                playing = false
+                status = "Paused"
+            } else {
+                p.start()
+                playing = true
+                status = "Playing"
+            }
+        } catch (e: Exception) {
+            errorMessage = e.message ?: "Playback failed"
+        }
+    }
+
+    fun cue() {
+        try {
+            player?.pause()
+            player?.seekTo(0)
+            playing = false
+            positionMs = 0
+            status = "Cue: start position"
+        } catch (_: Exception) { }
+    }
+
+    fun seekTo(position: Int) {
+        try {
+            val safe = position.coerceIn(0, durationMs)
+            player?.seekTo(safe)
+            positionMs = safe
+        } catch (_: Exception) { }
+    }
+
+    fun refreshPosition() {
+        try {
+            val p = player
+            if (ready && p != null && p.isPlaying) positionMs = p.currentPosition.coerceAtLeast(0)
+        } catch (_: Exception) { }
+    }
+
+    fun setLoop(enabled: Boolean) {
+        looping = enabled
+        try { player?.isLooping = enabled } catch (_: Exception) { }
+        status = if (enabled) "Whole-track repeat enabled" else "Repeat disabled"
+    }
+
+    fun setOutput(value: Float) {
+        try { player?.setVolume(value.coerceIn(0f, 1f), value.coerceIn(0f, 1f)) } catch (_: Exception) { }
+    }
+
+    fun setPitch(value: Float) {
+        pitch = value.coerceIn(0.8f, 1.2f)
+        try {
+            if (ready) player?.playbackParams = PlaybackParams().setSpeed(pitch).setPitch(pitch)
+        } catch (_: Exception) {
+            errorMessage = "Pitch adjustment unsupported"
+        }
+    }
+
+    fun applyEq() {
+        val eq = equalizer ?: return
+        try {
+            val range = eq.bandLevelRange
+            val min = range[0].toInt()
+            val max = range[1].toInt()
+            for (i in 0 until eq.numberOfBands.toInt()) {
+                val hz = eq.getCenterFreq(i.toShort()) / 1000f
+                val amount = when {
+                    hz < 250f -> low
+                    hz < 2500f -> mid
+                    else -> high
+                }.coerceIn(0f, 1f)
+                val level = (min + amount * (max - min)).toInt().toShort()
+                eq.setBandLevel(i.toShort(), level)
+            }
+        } catch (_: Exception) {
+            status = "EQ unsupported on this device"
+        }
+    }
+
+    fun applyReverb() {
+        try { reverb?.enabled = reverbOn } catch (_: Exception) { status = "Reverb unavailable" }
+    }
+
+    fun releasePlayer() {
+        try { equalizer?.release() } catch (_: Exception) { }
+        try { reverb?.release() } catch (_: Exception) { }
+        equalizer = null
+        reverb = null
+        try { player?.release() } catch (_: Exception) { }
+        player = null
+        ready = false
+        playing = false
+    }
+
+    fun release() = releasePlayer()
 }

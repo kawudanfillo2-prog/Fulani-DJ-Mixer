@@ -1,24 +1,25 @@
-# Remaining Work — Fulani DJ Mixer
+# Fulani DJ Mixer — implementation status
 
-This file tracks implementation honestly. A successful debug APK build only proves that the current Android source compiles; it does not mean every professional DJ feature is complete.
+## Implemented in source
+- [x] Kotlin / Compose Android app shell and landscape orientation.
+- [x] Two independent local MediaPlayer decks.
+- [x] Load audio from Android document picker.
+- [x] Per-deck play/pause, cue-to-start, seek and whole-track repeat.
+- [x] Master volume and crossfader.
+- [x] Basic playback speed/pitch adjustment.
+- [x] Device Equalizer three-band controls (availability varies by device).
+- [x] Basic PresetReverb (availability varies by device).
+- [x] Playback loading, completion and error state handling.
 
-## Implemented in the current GitHub branch
-- Android Kotlin/Jetpack Compose project and landscape launcher.
-- Two local audio decks with load, play/pause, cue-to-start and whole-track repeat.
-- Per-deck pitch-speed control (basic playback-rate adjustment).
-- Master volume and crossfader.
-- GitHub Actions debug APK artifact.
+## Remaining
+- [ ] Commit and display the exact user-supplied interface screenshot; keep its pixels unchanged and preserve its aspect ratio.
+- [ ] Import the sample audio, presets, fonts, MIDI mappings and shader source files from the supplied APK archive.
+- [ ] Connect sampler pads and bank selection to the imported samples.
+- [ ] Add real BPM detection, beat-grid analysis and beatmatched sync.
+- [ ] Add quantized beat loops, saved hot cues and platter/scratch controls.
+- [ ] Implement Echo, Flanger, Phaser and filter DSP.
+- [ ] Add audio recording/export and Auto DJ queue/crossfade.
+- [ ] Test on physical Android devices and prepare a signed release APK.
 
-## Still required before calling this a complete DJ application
-- Bring the exact supplied reference image and its tap/drag hotspot layout into the remote repository.
-- Transfer the bundled sample banks, presets, fonts, MIDI mappings and waveform shaders from the supplied source archive. Binary assets are not yet present in this GitHub branch.
-- Implement real BPM analysis and beat-grid based sync (not simply copying a displayed BPM value).
-- Implement beat-length loops, hot cues and waveform seeking.
-- Add reliable 3-band EQ and selectable effects (echo, reverb, flanger, phaser and filter) with per-deck processing.
-- Make all sampler pads load and play the bundled samples with bank selection.
-- Implement audio recording/export and an actual Auto DJ queue/crossfade engine.
-- Test on physical Android devices, including simultaneous dual-deck playback, Bluetooth/headphone routing, interruptions and long sessions.
-- Build and test a signed release APK.
-
-## Important
-Do not advertise features as implemented until they are connected to real audio processing and tested on-device. The current APK is a debug prototype.
+## Scope notes
+Whole-track repeat is not a beat loop. Cue currently returns to the beginning; it is not a bank of saved hot cues. Pitch adjustment changes both speed and musical pitch. Android EQ/reverb effects depend on device support. Do not describe unimplemented items as complete.

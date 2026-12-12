@@ -1,23 +1,29 @@
 # Fulani DJ Mixer
 
-A new Android DJ-mixer project using Kotlin, Jetpack Compose, and Android MediaPlayer.
+Android DJ-mixer prototype built with Kotlin, Jetpack Compose and Android MediaPlayer.
 
-## Current app foundation
-- Landscape dual-deck layout (Deck A / Deck B)
-- Select local audio files using Android document picker
-- Play, pause, cue-to-start, and per-deck loop
-- Master volume and crossfader
-- Basic playback pitch adjustment
-- Dark mixer UI with blue/pink deck accents
-- GitHub Actions debug APK workflow
+## Implemented in this branch
+- Landscape dual-deck screen with independent local audio players.
+- Android document picker for loading audio into either deck.
+- Per-deck play/pause, cue-to-start, whole-track repeat, seek bar and elapsed/duration display.
+- Master volume and crossfader with per-deck output gain.
+- Basic pitch-speed adjustment (0.8x–1.2x; pitch changes with speed).
+- Three-band EQ through Android's Equalizer effect, where supported by the device.
+- Basic room reverb through Android PresetReverb, where supported.
+- Playback completion and loading/error state handling.
+- GitHub Actions debug APK artifact.
 
-## Build
-GitHub Actions builds a debug APK on pushes to `main` and uploads it as the artifact `Fulani-DJ-Mixer-debug`.
+## Important: reference screenshot and imported assets
+The exact supplied reference screenshot is **not yet committed to this repository**, and this branch does not yet display it as the app's UI. The source archive also contains binary samples, fonts, presets and MIDI mappings that still need to be imported. The current screen is a functional prototype layout, not a pixel-identical copy of the requested screenshot.
 
-Open the **Actions** tab, select the latest successful **Android CI** run, and download the artifact.
+## Still outstanding
+- Add the exact screenshot as an Android drawable and implement transparent touch zones without stretching or editing the image.
+- Import and connect the sample banks and sampler pads.
+- Beat/BPM analysis, beat-grid sync and quantized loops.
+- Hot-cue memory points, scratch/platter control and professional waveform rendering.
+- Echo, flanger, phaser and filter DSP.
+- Audio recording/export and Auto DJ queue/crossfade.
+- Device testing for simultaneous playback, audio routing, interruptions and stability.
+- Signed release build.
 
-## Not yet implemented / verified
-This is an early playable foundation, not yet a complete VirtualDJ replacement. The supplied reference screenshot and extracted sample-bank assets still need to be committed into this remote repository. Advanced beat-grid analysis, BPM detection/beatmatching, 3-band EQ DSP, effects rack (echo/reverb/flanger/phaser), hot cues, loop length controls, sampler sample loading, recording, and Auto DJ remain future implementation and device-test tasks.
-
-## Package
-`com.fulanidj.mixer`
+A successful CI build verifies compilation only; it does not prove all audio features work on every Android device.
